@@ -74,7 +74,7 @@ export function PassActions({ code, name, unit }: { code: string; name: string; 
       const blob = await drawPass(code, name, unit);
       const file = new File([blob], `tlc-2026-pass-${code}.png`, { type: "image/png" });
       // On phones, the share sheet offers "Save image" / WhatsApp; elsewhere download the file.
-      if (navigator.canShare?.({ files: [file] })) {
+      if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: "My TLC 2026 pass" }).catch(() => {});
       } else {
         const url = URL.createObjectURL(blob);

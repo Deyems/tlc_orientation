@@ -40,11 +40,11 @@ export default function Home() {
             <AttendanceForm codeRequired={attendanceCodeRequired()} />
           </div>
 
-          <aside className="space-y-3 lg:pt-4">
+          <aside className="space-y-3 lg:pt-32">
             <h2 className="px-1 text-xs font-semibold tracking-wider text-stone-500 uppercase">How it works</h2>
             <ol className="space-y-3">
               {STEPS.map(({ icon: Icon, title, body }, i) => (
-                <li key={title} className="flex gap-3.5 rounded-2xl border border-stone-200/80 bg-white/70 p-4">
+                <li key={title} className="flex gap-3.5 rounded-2xl border border-stone-200/80 bg-white p-4">
                   <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-pine-50 text-pine-700">
                     <Icon className="size-[18px]" aria-hidden />
                   </span>
