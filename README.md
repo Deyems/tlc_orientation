@@ -109,7 +109,7 @@ The same database also holds `registrations`, owned by `tlc_user`. This repo own
 ## Running locally
 
 ```bash
-cp .env.example .env.local     # DATABASE_URL=file:../tlc.db (a file beside the three app folders)
+cp .env.example .env.local     # TURSO_DATABASE_URL=file:../tlc.db (a file beside the three app folders)
 npm install
 npm run db:push                # creates the participants table in ../tlc.db
 npm run db:seed                # optional: 120 fake attendees (npm run db:seed -- 500 for more)
@@ -122,8 +122,8 @@ The registration site and the admin dashboard use the same `../tlc.db`, so you c
 
 | Name | Required | Purpose |
 |---|---|---|
-| `DATABASE_URL` | yes | `file:../tlc.db` locally; the shared Turso URL (`libsql://…`) in production, the same in all three projects. |
-| `DATABASE_AUTH_TOKEN` | with Turso | Token from `turso db tokens create <db>`. |
+| `TURSO_DATABASE_URL` | yes | `file:../tlc.db` locally; the shared Turso URL (`libsql://…`) in production, the same in all three projects. |
+| `TURSO_AUTH_TOKEN` | with Turso | Token from `turso db tokens create <db>`. |
 | `ATTENDANCE_CODE` | no | One or more comma-separated venue codes; when set, the form requires one (case-insensitive). The home page is static, so redeploy after changing it. |
 
 ### Scripts
@@ -147,7 +147,7 @@ Edit `UNITS` in `src/lib/options.ts`. Units are stored as text and the admin sho
 See [DEPLOYMENT.md](DEPLOYMENT.md). In short:
 1. Create the shared Turso database, if registration hasn't already, and run `npm run db:migrate` here against it.
 2. Import this repo as its own Vercel project.
-3. Give it the same `DATABASE_URL` and `DATABASE_AUTH_TOKEN` as the other two projects.
+3. Give it the same `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` as the other two projects.
 
 ## Testing notes
 

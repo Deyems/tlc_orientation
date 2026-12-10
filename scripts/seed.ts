@@ -14,7 +14,7 @@ import { UNIT_VALUES } from "../src/lib/options";
 config({ path: ".env.local" });
 config();
 
-const url = process.env.DATABASE_URL ?? "file:../tlc.db";
+const url = process.env.TURSO_DATABASE_URL ?? "file:../tlc.db";
 if (!url.startsWith("file:") && !process.argv.includes("--allow-remote")) {
   console.error(`Refusing to seed a remote database (${url.split("@").pop()}). Pass --allow-remote if you really mean it.`);
   process.exit(1);
@@ -26,7 +26,7 @@ const LAST = ["Okafor", "Adeyemi", "Balogun", "Eze", "Mensah", "Owusu", "Bello",
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const pick = <T,>(a: readonly T[]) => a[randomInt(a.length)];
 
-const db = drizzle(createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN }));
+const db = drizzle(createClient({ url, authToken: process.env.TURSO_AUTH_TOKEN }));
 const now = Date.now();
 const orientationDays = [now - 9 * 86_400_000, now - 2 * 86_400_000];
 
