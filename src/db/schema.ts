@@ -1,8 +1,11 @@
 /**
- * Orientation database schema (SQLite / Turso). This file is the source of truth:
- * the admin app keeps a COPY in admin/src/db/orientation-schema.ts — update both.
+ * SOURCE OF TRUTH for the `participants` table (SQLite / Turso).
+ * The database is shared with the registration app (table `registrations`, owned by
+ * tlc_user) and read by the admin app, which keeps a COPY of this file at
+ * admin/src/db/orientation-schema.ts — update both.
+ * drizzle.config.ts limits drizzle-kit to this table, so it never touches the others.
  */
-import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const participants = sqliteTable(
   "participants",
@@ -28,18 +31,6 @@ export const participants = sqliteTable(
     accreditedBy: text("accredited_by"),
   },
   (t) => [index("participants_created_at_idx").on(t.createdAt), index("participants_unit_idx").on(t.unit)],
-);
-
-/** Fixed-window counters for rate limiting (shared by all serverless instances). */
-export const rateLimits = sqliteTable(
-  "rate_limits",
-  {
-    key: text("key").notNull(),
-    /** Unix seconds at the start of the window. */
-    windowStart: integer("window_start").notNull(),
-    count: integer("count").notNull().default(0),
-  },
-  (t) => [primaryKey({ columns: [t.key, t.windowStart] }), index("rate_limits_window_idx").on(t.windowStart)],
 );
 
 export type Participant = typeof participants.$inferSelect;

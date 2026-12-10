@@ -5,12 +5,16 @@ import * as schema from "./schema";
 
 const globalForDb = globalThis as unknown as { libsql?: Client };
 
-// DATABASE_URL is either a local file ("file:local.db") or a Turso URL ("libsql://…").
-// Turso speaks HTTP, so there are no long-lived connections to manage on serverless.
+/**
+ * One SQLite database shared by the TLC apps:
+ *  - locally a file next to the app folders ("file:../tlc.db"),
+ *  - in production a Turso database ("libsql://…" + DATABASE_AUTH_TOKEN).
+ * Turso speaks HTTP, so there are no connection pools to manage on serverless.
+ */
 const client =
   globalForDb.libsql ??
   createClient({
-    url: process.env.DATABASE_URL ?? "file:local.db",
+    url: process.env.DATABASE_URL ?? "file:../tlc.db",
     authToken: process.env.DATABASE_AUTH_TOKEN,
   });
 

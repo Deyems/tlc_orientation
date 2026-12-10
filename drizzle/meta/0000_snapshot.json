@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "85072f78-e683-488c-b543-abd9062cafc8",
+  "id": "abd0a3bf-6456-4712-adbf-4df172e74520",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "participants": {
@@ -117,54 +117,6 @@
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "rate_limits": {
-      "name": "rate_limits",
-      "columns": {
-        "key": {
-          "name": "key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "window_start": {
-          "name": "window_start",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "count": {
-          "name": "count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
-        }
-      },
-      "indexes": {
-        "rate_limits_window_idx": {
-          "name": "rate_limits_window_idx",
-          "columns": [
-            "window_start"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "rate_limits_key_window_start_pk": {
-          "columns": [
-            "key",
-            "window_start"
-          ],
-          "name": "rate_limits_key_window_start_pk"
-        }
-      },
       "uniqueConstraints": {},
       "checkConstraints": {}
     }

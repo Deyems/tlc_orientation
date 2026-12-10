@@ -4,10 +4,12 @@ Public site that people use **at the TLC orientation** to mark their attendance.
 
 This repository is **[`tlc_orientation`](https://github.com/Deyems/tlc_orientation)**. Records are viewed, searched, exported and scanned in the admin dashboard, a separate repository [`tlc_admin`](https://github.com/Deyems/tlc_admin) (pages **Orientation** and **Accreditation**).
 
+One SQLite database is **shared** by this app, the registration site [`tlc_user`](https://github.com/Deyems/tlc_user) and the admin. What each app does, the user flows and a test checklist are in [PRODUCT.md](PRODUCT.md).
+
 - Framework: Next.js 16 (App Router), React 19, Tailwind CSS 4, same look as the registration site
 - Data: **SQLite** via Drizzle ORM and `@libsql/client`:
-  - locally, a file in this folder (`local.db`), with no database server to install;
-  - in production, [Turso](https://turso.tech) (hosted SQLite, free plan), because Vercel functions have no persistent disk.
+  - locally, a file beside the three app folders (`../tlc.db`), with no database server to install;
+  - in production, one [Turso](https://turso.tech) database (hosted SQLite, free plan) shared with the registration site, because Vercel functions have no persistent disk.
 - QR codes: `qrcode` (SVG on the page, PNG for the saved pass image)
 - Runs on port **3002** in development
 
@@ -43,7 +45,7 @@ participant opens this site             volunteer opens admin → Accreditation
 
 - Vercel **BotID** on the form and find-pass server actions (`src/instrumentation-client.ts`). It is only consulted on Vercel.
 - A hidden **honeypot** field.
-- **Rate limits**, stored in the `rate_limits` table:
+- **Rate limits**, stored in the shared `rate_limits` table:
   - Marking attendance: 300 per 10 minutes per network (a whole venue may share one Wi-Fi), and 10 per 10 minutes per email.
   - Find my pass: 60 per 15 minutes per network, and 8 per 15 minutes per email.
 - **Optional venue code** (`ATTENDANCE_CODE`), so people can't mark attendance from home.
@@ -67,7 +69,8 @@ src/
     not-found.tsx
   components/                    site header, form Field
   db/
-    schema.ts                    participants + rate_limits (SOURCE OF TRUTH; admin keeps a copy)
+    schema.ts                    participants table (SOURCE OF TRUTH; admin keeps a copy)
+    rate-limits.ts               shared rate_limits table (identical in all three repos)
     index.ts                     libSQL client + Drizzle
   lib/
     validation.ts                zod schemas, phone matching
@@ -97,27 +100,29 @@ scripts/seed.ts                  fake attendees for local testing (refuses remot
 | `accredited_at` | set by the admin scanner on outreach day |
 | `accredited_by` | email of the admin or scanner account that accredited them |
 
-`rate_limits` holds the rate-limit counters (key, window start, count).
+`rate_limits` holds the rate-limit counters (key, window start, count). It is shared by all three apps and created on first use by `src/lib/protection.ts`.
+
+The same database also holds `registrations`, owned by `tlc_user`. This repo owns **only** `participants`: `drizzle.config.ts` limits drizzle-kit to it (`tablesFilter`) and records migrations in `__drizzle_migrations_orientation`, so neither repo can touch the other's tables.
 
 ---
 
 ## Running locally
 
 ```bash
-cp .env.example .env.local     # DATABASE_URL=file:local.db
+cp .env.example .env.local     # DATABASE_URL=file:../tlc.db (a file beside the three app folders)
 npm install
-npm run db:push                # creates local.db
+npm run db:push                # creates the participants table in ../tlc.db
 npm run db:seed                # optional: 120 fake attendees (npm run db:seed -- 500 for more)
 npm run dev                    # http://localhost:3002
 ```
 
-The admin dashboard (`../admin`) reads the same `local.db` by default, so you can mark attendance here and see it there.
+The registration site and the admin dashboard use the same `../tlc.db`, so you can mark attendance here and see it in the admin straight away.
 
 ### Environment variables
 
 | Name | Required | Purpose |
 |---|---|---|
-| `DATABASE_URL` | yes | `file:local.db` locally; `libsql://<db>.turso.io` in production. |
+| `DATABASE_URL` | yes | `file:../tlc.db` locally; the shared Turso URL (`libsql://…`) in production, the same in all three projects. |
 | `DATABASE_AUTH_TOKEN` | with Turso | Token from `turso db tokens create <db>`. |
 | `ATTENDANCE_CODE` | no | One or more comma-separated venue codes; when set, the form requires one (case-insensitive). The home page is static, so redeploy after changing it. |
 
@@ -140,9 +145,9 @@ Edit `UNITS` in `src/lib/options.ts`. Units are stored as text and the admin sho
 ## Deploying
 
 See [DEPLOYMENT.md](DEPLOYMENT.md). In short:
-1. Create a Turso database and run `npm run db:migrate` against it.
-2. Import this repo as its own Vercel project, with `DATABASE_URL` and `DATABASE_AUTH_TOKEN`.
-3. Give the admin project the same URL and token, as `ORIENTATION_DATABASE_URL` and `ORIENTATION_DATABASE_AUTH_TOKEN`.
+1. Create the shared Turso database, if registration hasn't already, and run `npm run db:migrate` here against it.
+2. Import this repo as its own Vercel project.
+3. Give it the same `DATABASE_URL` and `DATABASE_AUTH_TOKEN` as the other two projects.
 
 ## Testing notes
 
