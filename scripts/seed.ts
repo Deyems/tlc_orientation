@@ -1,6 +1,6 @@
 /**
  * Seeds fake orientation attendees for local testing.
- *   npm run db:seed            # 120 attendees, ~40% accredited
+ *   npm run db:seed            # 120 attendees: ~15% waiting for confirmation, ~40% accredited
  *   npm run db:seed -- 500
  * Refuses to run against a remote (Turso) database unless --allow-remote is passed.
  */
@@ -37,7 +37,9 @@ const rows = Array.from({ length: count }, (_, i) => {
   for (let k = 0; k < 8; k++) code += ALPHABET[randomInt(32)];
   const day = pick(orientationDays);
   const createdAt = new Date(day + randomInt(10 * 3_600_000));
-  const accredited = Math.random() < 0.4;
+  // ~15% still waiting for staff confirmation; of the confirmed, ~45% accredited.
+  const confirmed = Math.random() >= 0.15;
+  const accredited = confirmed && Math.random() < 0.45;
   return {
     code: `TLC-${code.slice(0, 4)}-${code.slice(4)}`,
     token: randomBytes(16).toString("base64url"),
@@ -46,6 +48,8 @@ const rows = Array.from({ length: count }, (_, i) => {
     phone: `080${randomInt(10_000_000, 99_999_999)}`,
     unit: Math.random() < 0.25 ? null : pick(UNIT_VALUES),
     createdAt,
+    confirmedAt: confirmed ? new Date(createdAt.getTime() + randomInt(1, 20) * 60_000) : null,
+    confirmedBy: confirmed ? "seed@example.test" : null,
     accreditedAt: accredited ? new Date(now - randomInt(6 * 3_600_000)) : null,
     accreditedBy: accredited ? "seed@example.test" : null,
   };

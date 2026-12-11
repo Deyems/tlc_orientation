@@ -1,8 +1,8 @@
 # TLC 2026 — Orientation attendance
 
-Public site that people use **at the TLC orientation** to mark their attendance. Each person gets a **QR pass**, which the planning team scans on **TLC outreach day** to accredit them. Everyone who marks attendance counts as "99% coming", so plans can be made for them and their axis.
+Public site that people use **at the TLC orientation** to mark their attendance. An orientation staff member then **confirms in the admin that the person is physically there**, and only then does the person's **QR pass** appear; the planning team scans it on **TLC outreach day** to accredit them. Everyone confirmed counts as "99% coming", so plans can be made for them and their axis.
 
-This repository is **[`tlc_orientation`](https://github.com/Deyems/tlc_orientation)**. Records are viewed, searched, exported and scanned in the admin dashboard, a separate repository [`tlc_admin`](https://github.com/Deyems/tlc_admin) (pages **Orientation** and **Accreditation**).
+This repository is **[`tlc_orientation`](https://github.com/Deyems/tlc_orientation)**. Records are viewed, searched, exported and scanned in the admin dashboard, a separate repository [`tlc_admin`](https://github.com/Deyems/tlc_admin) (pages **Orientation**, **Confirm attendance** and **Accreditation**).
 
 One SQLite database is **shared** by this app, the registration site [`tlc_user`](https://github.com/Deyems/tlc_user) and the admin. What each app does, the user flows and a test checklist are in [PRODUCT.md](PRODUCT.md).
 
@@ -18,11 +18,14 @@ One SQLite database is **shared** by this app, the registration site [`tlc_user`
 ## How it works
 
 ```
-Orientation day                         Outreach day
-───────────────                         ────────────
-participant opens this site             volunteer opens admin → Accreditation
-  → name, phone, email, unit (optional)   → scans the participant's QR
-  → gets a QR pass  (/pass/<token>)       → "Accredited" ✓  (once per pass)
+Orientation day                                       Outreach day
+───────────────                                       ────────────
+participant opens this site                           volunteer opens admin → Accreditation
+  → name, phone, email, unit (optional)                 → scans the participant's QR
+  → "Waiting for confirmation" (/pass/<token>)          → "Accredited" ✓  (once per pass)
+staff member opens admin → Confirm attendance           (unconfirmed passes are refused)
+  → finds them, presses Confirm
+participant's page turns into the QR pass (≤ 5 s)
   → saves it (image / link / screenshot)
 ```
 
@@ -31,13 +34,14 @@ participant opens this site             volunteer opens admin → Accreditation
 | Route | What it does |
 |---|---|
 | `/` | Attendance form: **full name**, **phone**, **email** (required) and **preferred unit** (optional: Welfare, Children, Medical, Prayer, Counselling, or no preference). If `ATTENDANCE_CODE` is set, it also asks for the **venue code** announced at orientation. Shows a short "how it works" list. |
-| `/pass/[token]` | The participant's pass: name, unit, **QR code**, and the pass code in text (e.g. `TLC-7KQ4-M2XP`) to read out if a QR won't scan. **Save pass image** draws a 1080×1440 PNG (on phones it opens the share sheet, so the pass can be saved to Photos or sent on WhatsApp); **Save link** shares or copies the page URL. After accreditation it shows "Accredited <time>". |
-| `/find` | **Find my pass**: email + phone → reopens the pass. |
+| `/pass/[token]` | **Before staff confirm:** a *Waiting for confirmation* screen with the name and unit, no QR and no pass code. It re-checks every 5 seconds (`auto-refresh.tsx`: one indexed lookup per check, paused while the screen is off, stops after 30 minutes with a **Check now** button) and turns into the pass once confirmed. **After:** the participant's pass: name, unit, **QR code**, and the pass code in text (e.g. `TLC-7KQ4-M2XP`) to read out if a QR won't scan. **Save pass image** draws a 1080×1440 PNG (on phones it opens the share sheet, so the pass can be saved to Photos or sent on WhatsApp); **Save link** shares or copies the page URL. After accreditation it shows "Accredited <time>". |
+| `/find` | **Find my pass**: email + phone → reopens the pass (or the waiting screen). |
 
 ### Rules
 
 - **One attendance per email.** Emails are trimmed and lower-cased, and a unique index enforces this even when two submissions race.
-- **Submitting again is safe.** The same email with the same phone opens the original pass ("Welcome back"). Phones count as the same when their last 10 digits match, so `0803 123 4567` = `+234 803 123 4567`. The same email with a different phone is refused with an explanation.
+- **No pass without staff confirmation.** The QR and pass code are only shown once `confirmed_at` is set (by an admin in tlc_admin), and the admin scanner refuses unconfirmed passes.
+- **Submitting again is safe.** The same email with the same phone opens the original page ("Welcome back"): the pass, or the waiting screen. Phones count as the same when their last 10 digits match, so `0803 123 4567` = `+234 803 123 4567`. The same email with a different phone is refused with an explanation.
 - **What the QR holds.** Only the short pass code (40 random bits, Crockford base32, so no I/L/O/U). The admin scanner looks the code up, so the QR itself reveals nothing.
 - **The pass link.** It uses a separate 128-bit random token. Pass pages are `noindex` and send `Referrer-Policy: no-referrer`.
 
@@ -64,7 +68,8 @@ src/
     attendance-form.tsx          client form: validation, unit picker, honeypot
     actions.ts                   markAttendance, findPass (server actions)
     find/                        find-my-pass page + form
-    pass/[token]/page.tsx        the QR pass (server-rendered SVG)
+    pass/[token]/page.tsx        waiting screen, then the QR pass once confirmed (server-rendered SVG)
+    pass/[token]/auto-refresh.tsx  re-checks the waiting screen every 5 s
     pass/[token]/pass-actions.tsx  save pass image / share link
     not-found.tsx
   components/                    site header, form Field
@@ -80,6 +85,7 @@ src/
     options.ts                   the unit list (edit freely)
     protection.ts                client IP, SQLite rate limiter, BotID check
 drizzle/0000_init.sql            migration for a fresh database
+drizzle/0001_confirm_attendance.sql  confirmed_at / confirmed_by (existing attendees marked confirmed)
 scripts/seed.ts                  fake attendees for local testing (refuses remote databases)
 ```
 
@@ -96,7 +102,9 @@ scripts/seed.ts                  fake attendees for local testing (refuses remot
 | `email` | unique, lower-cased |
 | `phone` | as entered |
 | `unit` | preferred unit, or null for no preference |
-| `created_at` | when they marked attendance (ms since epoch) |
+| `created_at` | when they submitted the form (ms since epoch) |
+| `confirmed_at` | when an orientation staff member (admin) confirmed they were there; **null = waiting, no QR** |
+| `confirmed_by` | email of the admin who confirmed them (`before-confirmation-step` for people recorded before confirmation existed) |
 | `accredited_at` | set by the admin scanner on outreach day |
 | `accredited_by` | email of the admin or scanner account that accredited them |
 
@@ -153,7 +161,9 @@ See [DEPLOYMENT.md](DEPLOYMENT.md). In short:
 
 Tested in Chrome (desktop and a 390px phone viewport):
 - **Validation.** Empty submit shows an error under each field and focuses the first. Errors clear as each field is fixed.
-- **Marking attendance.** A valid submit leads to the pass page.
+- **Marking attendance.** A valid submit leads to the waiting screen, with no QR and the pass code nowhere in the page's HTML.
+- **Staff confirmation (with tlc_admin).** After **Confirm** in the admin, the waiting screen turned into the pass by itself 1.5–4.5 s later. The admin scanner refused the pass before confirmation ("Not confirmed at orientation") and accredited it after. Undoing the confirmation brings the waiting screen back on reload. Resubmitting while waiting shows "still waiting".
+- **Migration.** `0001_confirm_attendance.sql` on a copy of the database: all 125 existing attendees were marked confirmed (with their original time), an old pass still accredited, and running it again changed nothing.
 - **Resubmitting.** The same email and phone in another format returns the same pass. The same email with a different phone is refused.
 - **Find my pass.** A wrong phone shows a generic message; the correct one opens the same pass.
 - **Venue code.** It is required when set, a wrong code is refused, and matching ignores case.
