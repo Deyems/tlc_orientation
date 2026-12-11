@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { QrCode, ScanLine, UserCheck } from "lucide-react";
+import { ClipboardCheck, QrCode, ScanLine, UserCheck } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { attendanceCodeRequired } from "@/lib/settings";
 import { AttendanceForm } from "./attendance-form";
 
 const STEPS = [
-  { icon: UserCheck, title: "Mark attendance", body: "Fill in your details here at orientation." },
-  { icon: QrCode, title: "Save your pass", body: "You'll get a QR pass. Screenshot it or save the image." },
+  { icon: UserCheck, title: "Fill in your details", body: "Here at orientation, on your own phone." },
+  { icon: ClipboardCheck, title: "Get confirmed", body: "Show your screen to an orientation staff member, who confirms you're here." },
+  { icon: QrCode, title: "Save your pass", body: "Your QR pass then appears. Screenshot it or save the image." },
   { icon: ScanLine, title: "Get accredited", body: "Show the QR on TLC outreach day to be accredited." },
 ];
 
@@ -28,8 +29,8 @@ export default function Home() {
             Welcome to orientation
           </h1>
           <p className="animate-rise mt-4 max-w-xl text-base leading-relaxed text-white/75 [animation-delay:120ms] sm:text-lg">
-            Mark your attendance to confirm you&apos;re coming on the outreach. It takes under a minute, and you&apos;ll get a QR
-            pass for accreditation on the day.
+            Mark your attendance to confirm you&apos;re coming on the outreach. It takes under a minute. Once a staff member
+            confirms you&apos;re here, you&apos;ll get a QR pass for accreditation on the day.
           </p>
         </div>
       </section>
