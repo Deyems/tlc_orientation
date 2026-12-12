@@ -46,13 +46,13 @@ export default function PrivacyPage() {
           <Section title="What we collect">
             <List
               items={[
-                <>
-                  <strong>When you register:</strong> your title, name, email, phone, gender, age bracket and profession;
-                  whether you are born again and when (you can choose <em>Prefer not to say</em>); how you would like to
-                  be involved, and any financial pledge; your package, TLC centre, city, state, country, contact address,
-                  church and anything else you choose to tell us. If you are under 18: your parent or guardian&apos;s name
-                  and phone number.
-                </>,
+                // <>
+                //   <strong>When you register:</strong> your title, name, email, phone, gender, age bracket and profession;
+                //   whether you are born again and when (you can choose <em>Prefer not to say</em>); how you would like to
+                //   be involved, and any financial pledge; your package, TLC centre, city, state, country, contact address,
+                //   church and anything else you choose to tell us. If you are under 18: your parent or guardian&apos;s name
+                //   and phone number.
+                // </>,
                 <>
                   <strong>At orientation:</strong> your name, email, phone and preferred unit; when a staff member confirmed
                   you were there; and when you were accredited on outreach day.
@@ -75,14 +75,15 @@ export default function PrivacyPage() {
               items={[
                 <>
                   To organise TLC 2026: plan for the people taking part at each centre, contact you about your
-                  registration and orientation, confirm your attendance, issue your QR pass and accredit you on outreach
+                  orientation, confirm your attendance, issue your QR pass and accredit you on outreach
+                  {/* registration and orientation, confirm your attendance, issue your QR pass and accredit you on outreach */}
                   day. We do this <strong>with your consent</strong>, which you give when you submit a form.
                 </>,
-                <>
-                  Your answers about your faith are <em>sensitive personal data</em> under the NDPA. We collect them only
-                  with your <strong>explicit consent</strong>, use them only to plan counselling and follow-up for TLC, and
-                  never publish them.
-                </>,
+                // <>
+                //   Your answers about your faith are <em>sensitive personal data</em> under the NDPA. We collect them only
+                //   with your <strong>explicit consent</strong>, use them only to plan counselling and follow-up for TLC, and
+                //   never publish them.
+                // </>,
                 <>
                   We send you news about other TKP activities <strong>only if you ticked that option</strong>. You can ask us
                   to stop at any time.
