@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ClipboardCheck, QrCode, ScanLine, UserCheck } from "lucide-react";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { attendanceCodeRequired } from "@/lib/settings";
 import { AttendanceForm } from "./attendance-form";
@@ -69,9 +70,7 @@ export default function Home() {
         </div>
       </main>
 
-      <footer className="border-t border-stone-200/80 py-6 text-center text-xs text-stone-500">
-        © 2026 The Kingdom Projects · Your details are used only to organise TLC 2026.
-      </footer>
+      <SiteFooter />
     </>
   );
 }
