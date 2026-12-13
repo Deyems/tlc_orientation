@@ -35,12 +35,22 @@ export const attendanceSchema = z.object({
     .optional()
     .transform((v) => v || null),
   attendanceCode: z.string().trim().max(60).optional(),
+  /** Agreement to the privacy notice (NDPA 2023). Must be ticked; stored as consented_at. */
+  consent: z.literal(true, { error: "Please tick this box to agree and continue" }),
 });
 
 /** What the client sends; untrusted, re-validated on the server. */
-export type AttendanceInput = { fullName: string; phone: string; email: string; unit?: string; attendanceCode?: string; website?: string };
+export type AttendanceInput = {
+  fullName: string;
+  phone: string;
+  email: string;
+  unit?: string;
+  attendanceCode?: string;
+  consent?: boolean;
+  website?: string;
+};
 export type AttendanceData = z.output<typeof attendanceSchema>;
-export type FieldErrors = Partial<Record<"fullName" | "phone" | "email" | "unit" | "attendanceCode", string>>;
+export type FieldErrors = Partial<Record<"fullName" | "phone" | "email" | "unit" | "attendanceCode" | "consent", string>>;
 
 export const findSchema = z.object({ email: emailSchema, phone: phoneSchema });
 

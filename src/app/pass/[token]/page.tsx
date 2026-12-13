@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { BadgeCheck, CircleCheck, Hourglass, Info } from "lucide-react";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { TOKEN_RE } from "@/lib/codes";
 import { findByToken } from "@/lib/participants";
@@ -105,6 +106,7 @@ export default async function PassPage({ params, searchParams }: PageProps<"/pas
           </li>
         </ul>
       </main>
+      <SiteFooter />
     </div>
   );
 }
@@ -172,6 +174,7 @@ function Waiting({ participant, firstName, welcome }: { participant: Participant
           </li>
         </ul>
       </main>
+      <SiteFooter />
     </div>
   );
 }

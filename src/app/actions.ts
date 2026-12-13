@@ -1,7 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { createParticipant, findByEmail } from "@/lib/participants";
+import { logError } from "@/lib/log";
+import { createParticipant, findByEmail, recordConsentIfMissing } from "@/lib/participants";
 import { clientIp, isBot, rateLimit } from "@/lib/protection";
 import { attendanceCodeValid } from "@/lib/settings";
 import {
@@ -17,6 +18,7 @@ export type ActionResult = { ok: false; errors?: FieldErrors; formError?: string
 
 const BOT_ERROR = "We couldn't verify your browser. Refresh the page and try again.";
 const BUSY_ERROR = "Too many attempts from this network. Wait a few minutes and try again.";
+const SERVER_ERROR = "We couldn't save your details just now. Please try again in a moment.";
 
 /**
  * Marks orientation attendance and redirects to the participant's QR pass.
@@ -44,13 +46,25 @@ export async function markAttendance(input: AttendanceInput): Promise<ActionResu
   }
   if (!(await rateLimit("attend-email", data.email, 10, 600))) return { ok: false, formError: BUSY_ERROR };
 
-  let existing = await findByEmail(data.email);
-  if (!existing) {
-    const created = await createParticipant(data);
-    if (created.ok) redirect(`/pass/${created.token}?welcome=new`);
-    existing = await findByEmail(data.email); // lost a race with a simultaneous submission
+  // Database work is wrapped so a failure is logged without personal data;
+  // redirect() runs outside the try (it works by throwing).
+  let target: string | null = null;
+  try {
+    let existing = await findByEmail(data.email);
+    if (!existing) {
+      const created = await createParticipant(data);
+      if (created.ok) target = `/pass/${created.token}?welcome=new`;
+      else existing = await findByEmail(data.email); // lost a race with a simultaneous submission
+    }
+    if (!target && existing && samePhone(existing.phone, data.phone)) {
+      await recordConsentIfMissing(existing.id);
+      target = `/pass/${existing.token}?welcome=back`;
+    }
+  } catch (err) {
+    logError("markAttendance failed", err);
+    return { ok: false, formError: SERVER_ERROR };
   }
-  if (existing && samePhone(existing.phone, data.phone)) redirect(`/pass/${existing.token}?welcome=back`);
+  if (target) redirect(target);
 
   return {
     ok: false,
@@ -78,7 +92,13 @@ export async function findPass(input: { email: string; phone: string; website?: 
   ]);
   if (!ipOk || !emailOk) return { ok: false, formError: BUSY_ERROR };
 
-  const row = await findByEmail(parsed.data.email);
+  let row;
+  try {
+    row = await findByEmail(parsed.data.email);
+  } catch (err) {
+    logError("findPass failed", err);
+    return { ok: false, formError: "We couldn't look up your pass just now. Please try again in a moment." };
+  }
   if (row && samePhone(row.phone, parsed.data.phone)) redirect(`/pass/${row.token}`);
 
   await new Promise((r) => setTimeout(r, 300));

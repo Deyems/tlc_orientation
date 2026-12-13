@@ -1,6 +1,7 @@
 "use client";
 
 import { Baby, Check, CircleAlert, HandHeart, HandHelping, LoaderCircle, MessageCircleHeart, Stethoscope } from "lucide-react";
+import Link from "next/link";
 import { useRef, useState, useTransition, type ComponentType } from "react";
 import { describedBy, Field } from "@/components/form/field";
 import { UNITS } from "@/lib/options";
@@ -15,9 +16,9 @@ const UNIT_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   Counselling: MessageCircleHeart,
 };
 
-type Values = { fullName: string; phone: string; email: string; unit: string; attendanceCode: string; website: string };
-const EMPTY: Values = { fullName: "", phone: "", email: "", unit: "", attendanceCode: "", website: "" };
-const FIELD_ORDER = ["fullName", "phone", "email", "unit", "attendanceCode"] as const;
+type Values = { fullName: string; phone: string; email: string; unit: string; attendanceCode: string; consent: boolean; website: string };
+const EMPTY: Values = { fullName: "", phone: "", email: "", unit: "", attendanceCode: "", consent: false, website: "" };
+const FIELD_ORDER = ["fullName", "phone", "email", "unit", "attendanceCode", "consent"] as const;
 
 function validate(values: Values, codeRequired: boolean): FieldErrors {
   const parsed = attendanceSchema.safeParse(values);
@@ -186,6 +187,42 @@ export function AttendanceForm({ codeRequired }: { codeRequired: boolean }) {
           />
         </Field>
       )}
+
+      <div>
+        <label
+          className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-pine-600/20 ${
+            values.consent ? "border-pine-300 bg-pine-50/60" : errors.consent ? "border-berry-500/40 bg-berry-50" : "border-stone-200 bg-stone-50"
+          }`}
+        >
+          <input
+            type="checkbox"
+            name="consent"
+            checked={values.consent}
+            onChange={(e) => set("consent", e.target.checked)}
+            aria-invalid={errors.consent ? true : undefined}
+            aria-describedby={errors.consent ? "consent-error" : undefined}
+            className="mt-0.5 size-5 shrink-0 accent-pine-700"
+          />
+          <span className="text-sm leading-relaxed text-stone-700">
+            I agree to The Kingdom Projects using these details to confirm my attendance, issue my QR pass and accredit me
+            on outreach day, and storing them with its providers outside Nigeria, as explained in the{" "}
+            <Link
+              href="/privacy"
+              target="_blank"
+              className="font-medium text-pine-700 underline decoration-pine-300 underline-offset-2 hover:text-pine-900"
+            >
+              privacy notice
+            </Link>
+            . If I&apos;m under 18, my parent or guardian has agreed too.
+          </span>
+        </label>
+        {errors.consent && (
+          <p id="consent-error" role="alert" className="mt-1.5 flex items-center gap-1.5 text-[13px] font-medium text-berry-600">
+            <CircleAlert className="size-3.5" aria-hidden />
+            {errors.consent}
+          </p>
+        )}
+      </div>
 
       {/* Honeypot: hidden from people and assistive tech; bots tend to fill every field. */}
       <div className="absolute -left-[10000px] h-px w-px overflow-hidden" aria-hidden>
