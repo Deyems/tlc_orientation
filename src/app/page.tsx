@@ -30,8 +30,8 @@ export default function Home() {
             Welcome to orientation
           </h1>
           <p className="animate-rise mt-4 max-w-xl text-base leading-relaxed text-white/75 [animation-delay:120ms] sm:text-lg">
-            Mark your attendance to confirm you&apos;re coming on the outreach. It takes under a minute. Once a staff member
-            confirms you&apos;re here, you&apos;ll get a QR pass for accreditation on the day.
+            Mark your attendance to confirm that you&apos;attended orientation. It takes under a minute. Once a staff member
+            confirms you&apos;re here, you&apos;ll get a QR pass to be used for accreditation on TLC day.
           </p>
         </div>
       </section>
